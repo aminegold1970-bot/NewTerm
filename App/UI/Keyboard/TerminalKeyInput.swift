@@ -140,6 +140,14 @@ class TerminalKeyInput: TextInputBase {
 	override func insertText(_ text: String) {
 		// Used by the software keyboard only. See pressesBegan(_:with:) below for hardware keyboard.
 		let isCtrlDown = state.toggledKeys.contains(.control)
+
+		// Windows-style paste: on-screen Ctrl + V pastes instead of sending ^V.
+		if isCtrlDown && text.lowercased() == "v" {
+			paste(nil)
+			state.toggledKeys.remove(.control)
+			return
+		}
+
 		let data = text.utf8.map { character -> UTF8Char in
 			// Convert newline to carriage return
 			if character == 0x0A {
@@ -246,6 +254,12 @@ class TerminalKeyInput: TextInputBase {
 		// We don‘t want to handle cmd, let UIKit handle that.
 		if key.modifierFlags.contains(.command) {
 			return false
+		}
+
+		// Windows-style paste: hardware Ctrl + V pastes instead of sending ^V.
+		if key.modifierFlags.contains(.control) && key.characters.lowercased() == "v" {
+			paste(nil)
+			return true
 		}
 
 		var keyData: [UTF8Char]
